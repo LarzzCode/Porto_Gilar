@@ -7,12 +7,19 @@ const STORAGE_KEY = "porto-language";
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguage] = useState(() => {
     if (typeof window === "undefined") return "en";
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === "id" ? "id" : "en";
+    try {
+      return window.localStorage.getItem(STORAGE_KEY) === "id" ? "id" : "en";
+    } catch {
+      return "en";
+    }
   });
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, language);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, language);
+    } catch {
+      // Storage may be blocked (privacy mode); language still works for this session.
+    }
     document.documentElement.lang = language === "id" ? "id" : "en";
   }, [language]);
 

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -45,6 +45,8 @@ const InfoBlock = ({ icon: Icon, label, title, children }) => (
 const ProjectDetail = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const cameFromHome = location.state?.from === "home";
   const { language, isId } = useLanguage();
   const projectIndex = allProjects.findIndex((item) => item.slug === slug);
   const rawProject = allProjects[projectIndex];
@@ -56,6 +58,7 @@ const ProjectDetail = () => {
         notFoundTitle: "Project tidak ditemukan.",
         notFoundText: "Project mungkin dipindahkan atau URL sudah tidak berlaku.",
         backArchive: "Kembali ke Archive",
+        backHome: "Kembali ke Portfolio",
         featured: "UNGGULAN / CASE STUDY",
         detail: "PROJECT / DETAIL",
         source: "Source Code",
@@ -92,6 +95,7 @@ const ProjectDetail = () => {
         notFoundTitle: "Project not found.",
         notFoundText: "The project may have moved or the URL is no longer valid.",
         backArchive: "Back to Archive",
+        backHome: "Back to Portfolio",
         featured: "FEATURED / CASE STUDY",
         detail: "PROJECT / DETAIL",
         source: "Source Code",
@@ -124,17 +128,21 @@ const ProjectDetail = () => {
         next: "Next Project",
       };
 
+  const projectTitle = project?.title;
+
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [slug]);
 
-    if (project) {
-      document.title = `${project.title} | Gilar Wahiditya`;
+  useEffect(() => {
+    if (projectTitle) {
+      document.title = `${projectTitle} | Gilar Wahiditya`;
     }
 
     return () => {
       document.title = "Gilar Wahiditya | Web Developer & Information Systems";
     };
-  }, [project]);
+  }, [projectTitle]);
 
   if (!project) {
     return (
@@ -167,7 +175,11 @@ const ProjectDetail = () => {
       <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-10 md:pt-16 pb-20">
         <button
           type="button"
-          onClick={() => navigate("/archive")}
+          onClick={() =>
+            cameFromHome
+              ? navigate("/", { state: { scrollTo: "projects" } })
+              : navigate("/archive")
+          }
           className="group min-h-[44px] inline-flex items-center gap-2 text-slate-300 hover:text-white transition-colors mb-10"
         >
           <ArrowLeft
@@ -175,7 +187,7 @@ const ProjectDetail = () => {
             aria-hidden="true"
             className="group-hover:-translate-x-1 transition-transform"
           />
-          {copy.backArchive}
+          {cameFromHome ? copy.backHome : copy.backArchive}
         </button>
 
         <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-16 items-end mb-10">
@@ -370,7 +382,7 @@ const ProjectDetail = () => {
 
         <button
           type="button"
-          onClick={() => navigate(`/projects/${nextProject.slug}`)}
+          onClick={() => navigate(`/projects/${nextProject.slug}`, { state: location.state })}
           className="group w-full mt-12 p-6 md:p-8 rounded-2xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.07] hover:border-indigo-400/40 transition-all text-left flex items-center justify-between gap-6"
         >
           <div>

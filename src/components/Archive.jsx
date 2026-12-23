@@ -78,8 +78,17 @@ const Archive = () => {
   }, []);
 
   useEffect(() => {
+    document.title = `${copy.title} | Gilar Wahiditya`;
+    return () => {
+      document.title = "Gilar Wahiditya | Web Developer & Information Systems";
+    };
+  }, [copy.title]);
+
+  useEffect(() => {
     const handleScroll = () => {
-      setShowScrollBtn(window.scrollY > 300);
+      const distanceToBottom =
+        document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+      setShowScrollBtn(window.scrollY > 300 && distanceToBottom > 140);
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -225,7 +234,7 @@ const Archive = () => {
 
           {projectsToDisplay.length > 0 ? (
             <motion.div
-              key={`${activeTab}-${query}-${language}`}
+              key={`${activeTab}-${language}`}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
@@ -236,7 +245,7 @@ const Archive = () => {
 
                 return (
                   <motion.div
-                    key={`${activeTab}-${project.slug || project.title}-${project.image || "no-image"}-${index}`}
+                    key={`${activeTab}-${project.slug || project.title}-${project.image ? "img" : "no-image"}`}
                     initial={{ opacity: 0, y: 16 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(index * 0.03, 0.15), duration: 0.35 }}

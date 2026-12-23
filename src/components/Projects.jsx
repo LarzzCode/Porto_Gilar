@@ -192,7 +192,7 @@ const Projects = () => {
                 <div className="w-full flex flex-col sm:flex-row gap-3">
                   <button
                     type="button"
-                    onClick={() => navigate(`/projects/${currentProject.slug}`)}
+                    onClick={() => navigate(`/projects/${currentProject.slug}`, { state: { from: "home" } })}
                     className="w-full sm:w-auto min-h-[46px] px-6 py-3 md:px-7 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2 group text-sm md:text-base"
                   >
                     {copy.caseStudy}{" "}

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --color-brand-black: #050505;
   --color-brand-cream: #EFECE3;
   --color-brand-blue-dark: #4A70A9;

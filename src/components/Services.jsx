@@ -80,7 +80,7 @@ const Services = () => {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {services.map((service, index) => {
             const Icon = service.icon;
             return (
@@ -90,12 +90,7 @@ const Services = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1, duration: 0.45 }}
                 viewport={{ once: true }}
-                className={
-                  service.featured ? "lg:col-span-5" : "lg:col-span-3 md:col-span-6 lg:col-span-3.5"
-                }
-                style={
-                  !service.featured ? undefined : undefined
-                }
+                className={service.featured ? "md:col-span-2 lg:col-span-1" : ""}
               >
                 <div
                   className={`rounded-2xl p-6 sm:p-7 md:p-8 h-full flex flex-col transition-all duration-200 group ${

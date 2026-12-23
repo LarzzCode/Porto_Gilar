@@ -47,10 +47,10 @@ const SectionJumpHandler = () => {
 };
 
 const Home = ({ showScrollBtn, scrollToTop }) => (
-  <>
+  <div className="pb-[calc(env(safe-area-inset-bottom)+6rem)] xl:pb-0">
     <Navbar />
 
-    <main id="main-content" className="pb-[calc(env(safe-area-inset-bottom)+7rem)] xl:pb-0">
+    <main id="main-content">
       <Hero />
       <About />
       <Timeline />
@@ -78,7 +78,7 @@ const Home = ({ showScrollBtn, scrollToTop }) => (
         </motion.button>
       )}
     </AnimatePresence>
-  </>
+  </div>
 );
 
 const AnimatedRoutes = ({ showScrollBtn, scrollToTop }) => {
@@ -120,7 +120,11 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    const handleScroll = () => setShowScrollBtn(window.scrollY > 360);
+    const handleScroll = () => {
+      const distanceToBottom =
+        document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+      setShowScrollBtn(window.scrollY > 360 && distanceToBottom > 140);
+    };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);

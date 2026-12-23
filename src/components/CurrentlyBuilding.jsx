@@ -42,8 +42,17 @@ const formatRelativeDate = (dateString, isId) => {
   }).format(date);
 };
 
-const getAutoStatus = (pushedAt, isId) => {
+const getAutoStatus = (pushedAt, isId, activityState) => {
   const days = getAgeInDays(pushedAt);
+
+  if (days === null && activityState !== "loading") {
+    return {
+      key: "unavailable",
+      label: isId ? "Status tidak tersedia" : "Status unavailable",
+      active: false,
+      badge: "border-white/15 bg-white/5 text-slate-300",
+    };
+  }
 
   if (days === null) {
     return {
@@ -80,10 +89,57 @@ const getAutoStatus = (pushedAt, isId) => {
   };
 };
 
+const TRACKED_REPOS = ["Porto_Gilar", "college-command-center", "ap-tools"];
+const CACHE_KEY = "porto-github-activity";
+const CACHE_TTL_MS = 10 * 60 * 1000;
+let inFlightRequest = null;
+
+const readCachedActivity = () => {
+  try {
+    const cached = JSON.parse(window.sessionStorage.getItem(CACHE_KEY) || "null");
+    if (cached && Date.now() - cached.savedAt < CACHE_TTL_MS) return cached.activity;
+  } catch {
+    // sessionStorage unavailable or corrupted; fall through to network.
+  }
+  return null;
+};
+
+const fetchRepoActivity = () => {
+  if (inFlightRequest) return inFlightRequest;
+
+  inFlightRequest = fetch("https://api.github.com/users/LarzzCode/repos?sort=pushed&per_page=100", {
+    headers: { Accept: "application/vnd.github+json" },
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error(`GitHub request failed: ${response.status}`);
+      return response.json();
+    })
+    .then((repos) => {
+      const activity = Object.fromEntries(
+        repos
+          .filter((repo) => TRACKED_REPOS.includes(repo.name))
+          .map((repo) => [repo.name, { pushedAt: repo.pushed_at, language: repo.language }]),
+      );
+      try {
+        window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), activity }));
+      } catch {
+        // Ignore storage quota / privacy-mode errors.
+      }
+      return activity;
+    })
+    .finally(() => {
+      inFlightRequest = null;
+    });
+
+  return inFlightRequest;
+};
+
 const CurrentlyBuilding = () => {
   const { isId } = useLanguage();
-  const [repoActivity, setRepoActivity] = useState({});
-  const [activityState, setActivityState] = useState("loading");
+  const [repoActivity, setRepoActivity] = useState(() => readCachedActivity() || {});
+  const [activityState, setActivityState] = useState(() =>
+    readCachedActivity() ? "ready" : "loading",
+  );
 
   const builds = useMemo(
     () => [
@@ -95,7 +151,7 @@ const CurrentlyBuilding = () => {
           : "Evolving this portfolio into a stronger recruiter and client-facing product through case studies, responsive UX, analytics, bilingual content, and clearer conversion paths.",
         focus: ["Case Studies", "Responsive UX", "Vercel Analytics"],
         repoUrl: "https://github.com/LarzzCode/Porto_Gilar",
-        liveUrl: "https://portogilar.vercel.app/",
+        liveUrl: null,
       },
       {
         repo: "college-command-center",
@@ -129,10 +185,11 @@ const CurrentlyBuilding = () => {
         intro:
           "Status di bawah dihitung otomatis dari aktivitas push GitHub terbaru: aktif dalam 7 hari, baru diperbarui dalam 8 sampai 30 hari, dan stabil setelahnya.",
         active: "build aktif",
+        activePlural: "build aktif",
         github: "GitHub",
         connected: "terhubung",
         syncing: "sinkronisasi",
-        fallback: "mode statis",
+        fallback: "tidak tersedia",
         updated: "GitHub diperbarui",
         checking: "Memeriksa aktivitas GitHub terbaru...",
         available: "Repository publik tersedia",
@@ -144,54 +201,42 @@ const CurrentlyBuilding = () => {
         intro:
           "Status is calculated automatically from recent GitHub pushes: active within 7 days, recently updated within 30 days, then stable.",
         active: "active build",
+        activePlural: "active builds",
         github: "GitHub",
         connected: "connected",
         syncing: "syncing",
-        fallback: "cached",
+        fallback: "unavailable",
         updated: "GitHub updated",
         checking: "Checking latest GitHub activity...",
         available: "Public repository available",
       };
 
   useEffect(() => {
-    const controller = new AbortController();
+    if (readCachedActivity()) return undefined;
+    let cancelled = false;
 
-    const loadActivity = async () => {
-      try {
-        const response = await fetch(
-          "https://api.github.com/users/LarzzCode/repos?sort=pushed&per_page=100",
-          {
-            signal: controller.signal,
-            headers: { Accept: "application/vnd.github+json" },
-          },
-        );
-        if (!response.ok) throw new Error(`GitHub request failed: ${response.status}`);
-
-        const repos = await response.json();
-        const activity = Object.fromEntries(
-          repos
-            .filter((repo) => builds.some((build) => build.repo === repo.name))
-            .map((repo) => [repo.name, { pushedAt: repo.pushed_at, language: repo.language }]),
-        );
-
+    fetchRepoActivity()
+      .then((activity) => {
+        if (cancelled) return;
         setRepoActivity(activity);
         setActivityState("ready");
-      } catch (error) {
-        if (error.name !== "AbortError") setActivityState("fallback");
-      }
-    };
+      })
+      .catch(() => {
+        if (!cancelled) setActivityState("fallback");
+      });
 
-    loadActivity();
-    return () => controller.abort();
-  }, [builds]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const buildsWithStatus = useMemo(
     () =>
       builds.map((build) => ({
         ...build,
-        status: getAutoStatus(repoActivity[build.repo]?.pushedAt, isId),
+        status: getAutoStatus(repoActivity[build.repo]?.pushedAt, isId, activityState),
       })),
-    [builds, repoActivity, isId],
+    [builds, repoActivity, isId, activityState],
   );
 
   const activeCount = useMemo(
@@ -222,7 +267,7 @@ const CurrentlyBuilding = () => {
         <div className="flex items-center gap-3 text-xs font-mono text-slate-300">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-emerald-300">
             <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-            {activeCount} {copy.active}
+            {activeCount} {activeCount === 1 ? copy.active : copy.activePlural}
           </span>
           <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-slate-300">
             <Activity size={14} aria-hidden="true" /> {copy.github}{" "}
@@ -296,7 +341,7 @@ const CurrentlyBuilding = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid gap-2 ${build.liveUrl ? "grid-cols-2" : "grid-cols-1"}`}>
                   <a
                     href={build.repoUrl}
                     target="_blank"
@@ -305,14 +350,16 @@ const CurrentlyBuilding = () => {
                   >
                     GitHub <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
-                  <a
-                    href={build.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-500"
-                  >
-                    Live <ExternalLink size={13} aria-hidden="true" />
-                  </a>
+                  {build.liveUrl && (
+                    <a
+                      href={build.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-500"
+                    >
+                      Live <ExternalLink size={13} aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
               </div>
             </motion.article>
