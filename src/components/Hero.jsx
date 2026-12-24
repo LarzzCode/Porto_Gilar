@@ -2,11 +2,12 @@ import { motion } from "framer-motion";
 import { ArrowRight, FileText, Github, Linkedin, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
+import { profile } from "../data/profile";
 
 const socialLinks = [
-  { Icon: Github, href: "https://github.com/LarzzCode", label: "GitHub" },
-  { Icon: Linkedin, href: "https://linkedin.com/in/gilarwdy", label: "LinkedIn" },
-  { Icon: Mail, href: "mailto:wahidityagilar6@gmail.com", label: "Email" },
+  { Icon: Github, href: profile.githubUrl, label: "GitHub" },
+  { Icon: Linkedin, href: profile.linkedinUrl, label: "LinkedIn" },
+  { Icon: Mail, href: `mailto:${profile.email}`, label: "Email" },
 ];
 
 const Hero = () => {
@@ -140,7 +141,7 @@ const Hero = () => {
           <div className="relative w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 lg:w-80 lg:h-80 xl:w-96 xl:h-96">
             <div className="w-full h-full rounded-full overflow-hidden border-[5px] sm:border-[6px] border-white/15 relative z-10 bg-[#0d0d10]">
               <img
-                src="/Photo.jpg"
+                src="/Photo.webp"
                 alt="Gilar Wahiditya"
                 width="384"
                 height="384"

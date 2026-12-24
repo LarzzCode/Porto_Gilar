@@ -1,41 +1,7 @@
 import { motion } from "framer-motion";
 import { Award, ExternalLink, Calendar } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
-
-const certificates = [
-  {
-    id: 1,
-    title: "Basic English",
-    issuer: "MySkill",
-    date: "2025",
-    image: "/Certi_BasicEnglish.jpg",
-    link: "https://drive.google.com/file/d/1-KmBbFW57rKHVUCi8pYJHB1lJc6vd4tJ/view?usp=sharing",
-  },
-  {
-    id: 2,
-    title: "Belajar Dasar AI",
-    issuer: "Dicoding Indonesia",
-    date: "2025",
-    image: "/Certi_DasarAi.jpg",
-    link: "https://drive.google.com/file/d/1dR1CQA_PaW-nrTi0DGyLHrSzD0QkjmBV/view?usp=sharing",
-  },
-  {
-    id: 3,
-    title: "OSMB Universitas Terbuka",
-    issuer: "Universitas Terbuka",
-    date: "2025",
-    image: "/Certi_OSMB.jpg",
-    link: "https://drive.google.com/file/d/1K4CQa7pSs-vadIkZUUY_1nNDAMAzblrW/view?usp=sharing",
-  },
-  {
-    id: 4,
-    title: "Data Driven Thinking and Decision Making",
-    issuer: "Universitas Terbuka",
-    date: "2025",
-    image: "/Certi_DataDriven.jpg",
-    link: "https://drive.google.com/file/d/11bodrO_63SY21DisfDIHzkbu5gGJN-l-/view?usp=sharing",
-  },
-];
+import { profile } from "../data/profile";
 
 const Certificates = () => {
   const { isId } = useLanguage();
@@ -61,7 +27,7 @@ const Certificates = () => {
         </motion.div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {certificates.map((cert, index) => (
+          {profile.certificates.map((cert, index) => (
             <motion.article
               key={cert.id}
               initial={{ opacity: 0, y: 20 }}

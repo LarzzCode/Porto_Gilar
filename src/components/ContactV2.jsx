@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Mail,
@@ -10,25 +10,30 @@ import {
   Github,
   ArrowUpRight,
   FileText,
-  Languages,
   Copy,
   Check,
+  Loader2,
+  MessageCircle,
 } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
+import { profile } from "../data/profile";
 
-const EMAIL_ADDRESS = "wahidityagilar6@gmail.com";
+const FORMSPREE_ENDPOINT = import.meta.env.VITE_FORMSPREE_ENDPOINT;
 
 const socials = [
-  { label: "GitHub", href: "https://github.com/LarzzCode", icon: Github },
-  { label: "LinkedIn", href: "https://linkedin.com/in/gilarwdy", icon: Linkedin },
+  { label: "GitHub", href: profile.githubUrl, icon: Github },
+  { label: "LinkedIn", href: profile.linkedinUrl, icon: Linkedin },
 ];
 
 const ContactV2 = () => {
-  const navigate = useNavigate();
-  const { isId, language, toggleLanguage } = useLanguage();
+  const { isId, language } = useLanguage();
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [statusMessage, setStatusMessage] = useState("");
+  const [statusKind, setStatusKind] = useState("idle");
+  const [submitting, setSubmitting] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(false);
+  const [lastSubmission, setLastSubmission] = useState(null);
 
   const copy = isId
     ? {
@@ -43,7 +48,6 @@ const ContactV2 = () => {
         location: "Lokasi",
         resume: "Lihat Resume",
         online: "Temukan saya online",
-        language: "Bahasa",
         messageLabel: "KIRIM PESAN",
         messageTitle: "Ceritakan apa yang ingin Anda bangun.",
         nameLabel: "Nama Lengkap",
@@ -52,10 +56,20 @@ const ContactV2 = () => {
         emailPlaceholder: "nama@perusahaan.com",
         messageFieldLabel: "Detail Pesan atau Project",
         messagePlaceholder: "Ceritakan singkat tentang project, kebutuhan, atau peluang kerja...",
-        send: "Buka Draft Email",
-        note: "Form ini membuka aplikasi email Anda dengan pesan yang sudah terisi tanpa menyimpan data di server.",
+        send: FORMSPREE_ENDPOINT ? "Kirim Pesan" : "Buka Draft Email",
+        sending: "Mengirim...",
+        note: FORMSPREE_ENDPOINT
+          ? "Pesan dikirim langsung melalui endpoint form yang aman."
+          : "Form ini membuka aplikasi email Anda dengan pesan yang sudah terisi, atau Anda bisa langsung mengirim lewat WhatsApp / menyalin pesan.",
+        altHint: "Tidak punya aplikasi email? Kirim langsung lewat WhatsApp",
+        sentSuccess: "Terima kasih! Pesan Anda berhasil dikirim dan akan segera saya balas.",
+        sentError:
+          "Pesan gagal dikirim otomatis. Silakan gunakan tombol WhatsApp atau salin pesan di bawah.",
         draftOpened:
-          "Draft email telah disiapkan. Jika aplikasi email tidak terbuka otomatis, silakan salin alamat email secara langsung.",
+          "Draft email telah disiapkan. Jika aplikasi email tidak terbuka otomatis, kirim lewat WhatsApp atau salin pesan di bawah.",
+        sendWa: "Kirim lewat WhatsApp",
+        copyFullMessage: "Salin Pesan Lengkap",
+        messageCopied: "Pesan Tersalin",
       }
     : {
         eyebrow: "06. / GET IN TOUCH",
@@ -69,7 +83,6 @@ const ContactV2 = () => {
         location: "Location",
         resume: "View Resume",
         online: "Find me online",
-        language: "Language",
         messageLabel: "SEND A MESSAGE",
         messageTitle: "Tell me what you want to build.",
         nameLabel: "Full Name",
@@ -78,33 +91,103 @@ const ContactV2 = () => {
         emailPlaceholder: "you@company.com",
         messageFieldLabel: "Project or Opportunity Details",
         messagePlaceholder: "Share a brief overview of the project, goal, or role...",
-        send: "Open Email Draft",
-        note: "This form opens your email client with the message pre-filled. No form data is stored on a server.",
+        send: FORMSPREE_ENDPOINT ? "Send Message" : "Open Email Draft",
+        sending: "Sending...",
+        note: FORMSPREE_ENDPOINT
+          ? "Your message is submitted directly through a secure form endpoint."
+          : "This form opens your email client with the message pre-filled, or you can send via WhatsApp / copy the message.",
+        altHint: "No email app? Message directly on WhatsApp",
+        sentSuccess: "Thank you! Your message has been sent and I will reply soon.",
+        sentError:
+          "Could not send automatically. Please use WhatsApp or copy the message below.",
         draftOpened:
-          "Email draft prepared. If your mail app did not open automatically, use the Copy Email button.",
+          "Email draft prepared. If your mail app did not open automatically, send via WhatsApp or copy the message below.",
+        sendWa: "Send via WhatsApp",
+        copyFullMessage: "Copy Full Message",
+        messageCopied: "Message Copied",
       };
+
+  const buildFormattedMessage = (data) =>
+    `${isId ? "Halo Gilar, saya" : "Hi Gilar, I'm"} ${data.name} (${data.email}).\n\n${data.message}`;
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(EMAIL_ADDRESS);
+      await navigator.clipboard.writeText(profile.email);
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2500);
     } catch {
-      setStatusMessage(EMAIL_ADDRESS);
+      setStatusKind("info");
+      setStatusMessage(profile.email);
     }
   };
 
-  const submit = (event) => {
+  const handleCopyFullMessage = async () => {
+    if (!lastSubmission) return;
+    const text = `To: ${profile.email}\n\n${buildFormattedMessage(lastSubmission)}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMessage(true);
+      setTimeout(() => setCopiedMessage(false), 2500);
+    } catch {
+      setStatusKind("info");
+      setStatusMessage(profile.email);
+    }
+  };
+
+  const submit = async (event) => {
     event.preventDefault();
+    const submission = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      message: form.message.trim(),
+    };
+    setLastSubmission(submission);
+
+    if (FORMSPREE_ENDPOINT) {
+      setSubmitting(true);
+      setStatusMessage("");
+      setStatusKind("idle");
+
+      try {
+        const response = await fetch(FORMSPREE_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(submission),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Form submit failed: ${response.status}`);
+        }
+
+        setForm({ name: "", email: "", message: "" });
+        setStatusKind("success");
+        setStatusMessage(copy.sentSuccess);
+      } catch {
+        setStatusKind("error");
+        setStatusMessage(copy.sentError);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const subject = encodeURIComponent(
-      `${isId ? "Pesan dari portfolio" : "Portfolio inquiry"}: ${form.name}`,
+      `${isId ? "Pesan dari portfolio" : "Portfolio inquiry"}: ${submission.name}`,
     );
     const body = encodeURIComponent(
-      `${form.message}\n\n${isId ? "Dari" : "From"}: ${form.name}\nEmail: ${form.email}`,
+      `${submission.message}\n\n${isId ? "Dari" : "From"}: ${submission.name}\nEmail: ${submission.email}`,
     );
+    setStatusKind("draft");
     setStatusMessage(copy.draftOpened);
-    window.location.href = `mailto:${EMAIL_ADDRESS}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
   };
+
+  const whatsappDraftUrl = lastSubmission
+    ? `${profile.whatsappUrl}?text=${encodeURIComponent(buildFormattedMessage(lastSubmission))}`
+    : profile.whatsappUrl;
 
   return (
     <section
@@ -143,7 +226,7 @@ const ContactV2 = () => {
             <div className="space-y-4 mb-6">
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
                 <a
-                  href={`mailto:${EMAIL_ADDRESS}`}
+                  href={`mailto:${profile.email}`}
                   className="flex items-center gap-4 group min-w-0 flex-1"
                 >
                   <div className="w-12 h-12 shrink-0 bg-white/10 rounded-full flex items-center justify-center text-brand-blue-light">
@@ -152,7 +235,7 @@ const ContactV2 = () => {
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-slate-400 uppercase tracking-wider">{copy.email}</p>
                     <p className="text-brand-cream font-medium truncate group-hover:text-brand-blue-light transition-colors">
-                      {EMAIL_ADDRESS}
+                      {profile.email}
                     </p>
                   </div>
                 </a>
@@ -176,7 +259,7 @@ const ContactV2 = () => {
               </div>
 
               <a
-                href="https://wa.me/6285174388765"
+                href={profile.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-4 group rounded-2xl border border-white/10 bg-white/[0.04] p-4 hover:bg-white/[0.07] hover:border-brand-blue-light/40 transition-all"
@@ -186,7 +269,7 @@ const ContactV2 = () => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-slate-400 uppercase tracking-wider">WhatsApp</p>
-                  <p className="text-brand-cream font-medium">+62 851-7438-8765</p>
+                  <p className="text-brand-cream font-medium">{profile.phoneDisplay}</p>
                 </div>
                 <ArrowUpRight size={18} className="text-slate-400 group-hover:text-white" aria-hidden="true" />
               </a>
@@ -197,34 +280,22 @@ const ContactV2 = () => {
                 </div>
                 <div>
                   <p className="text-xs text-slate-400 uppercase tracking-wider">{copy.location}</p>
-                  <p className="text-brand-cream font-medium">Kertajati, Majalengka, Indonesia</p>
+                  <p className="text-brand-cream font-medium">{profile.location.full[language]}</p>
                 </div>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate("/resume")}
+            <Link
+              to="/resume"
               className="w-full min-h-[48px] mb-8 inline-flex items-center justify-center gap-2 rounded-2xl border border-brand-blue-light/30 bg-brand-blue-dark/15 px-5 py-4 text-brand-blue-light font-semibold hover:bg-brand-blue-dark/25 hover:border-brand-blue-light/50 transition-all"
             >
               <FileText size={18} aria-hidden="true" /> {copy.resume}
-            </button>
+            </Link>
 
             <div className="border-t border-white/10 pt-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{copy.online}</p>
-                <button
-                  type="button"
-                  onClick={toggleLanguage}
-                  className="xl:hidden min-h-[44px] inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-semibold text-slate-200 hover:text-white hover:border-brand-blue-light/40 transition-colors"
-                  aria-label={
-                    language === "en" ? "Switch to Indonesian" : "Ganti ke bahasa Inggris"
-                  }
-                >
-                  <Languages size={14} aria-hidden="true" /> {copy.language}:{" "}
-                  {language.toUpperCase()}
-                </button>
-              </div>
+              <p className="text-xs uppercase tracking-[0.18em] text-slate-400 mb-4">
+                {copy.online}
+              </p>
 
               <div className="flex flex-wrap gap-3">
                 {socials.map((social) => {
@@ -328,27 +399,85 @@ const ContactV2 = () => {
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold py-3.5 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group"
+                disabled={submitting}
+                className="w-full min-h-[48px] bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 active:scale-[0.99] text-white font-semibold py-3.5 px-6 rounded-xl transition-all flex items-center justify-center gap-2 group"
               >
-                <span>{copy.send}</span>
-                <Send
-                  size={17}
-                  aria-hidden="true"
-                  className="group-hover:translate-x-1 transition-transform"
-                />
+                {submitting ? (
+                  <>
+                    <Loader2 size={17} aria-hidden="true" className="animate-spin" />
+                    <span>{copy.sending}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{copy.send}</span>
+                    <Send
+                      size={17}
+                      aria-hidden="true"
+                      className="group-hover:translate-x-1 transition-transform"
+                    />
+                  </>
+                )}
               </button>
 
               {statusMessage && (
-                <p
+                <div
                   role="status"
                   aria-live="polite"
-                  className="text-xs text-emerald-300 bg-emerald-950/50 border border-emerald-400/25 rounded-lg px-3.5 py-2.5 leading-relaxed"
+                  className={`rounded-xl border px-4 py-3 text-xs leading-relaxed space-y-3 ${
+                    statusKind === "error"
+                      ? "text-amber-200 bg-amber-950/40 border-amber-400/30"
+                      : "text-emerald-200 bg-emerald-950/50 border-emerald-400/25"
+                  }`}
                 >
-                  {statusMessage}
-                </p>
+                  <p>{statusMessage}</p>
+
+                  {lastSubmission && (statusKind === "draft" || statusKind === "error") && (
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={whatsappDraftUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+                      >
+                        <MessageCircle size={14} aria-hidden="true" />
+                        <span>{copy.sendWa}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleCopyFullMessage}
+                        className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg border border-white/20 bg-black/50 hover:bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+                      >
+                        {copiedMessage ? (
+                          <>
+                            <Check size={14} className="text-emerald-400" aria-hidden="true" />
+                            <span>{copy.messageCopied}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={14} aria-hidden="true" />
+                            <span>{copy.copyFullMessage}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
 
-              <p className="text-xs text-slate-400 leading-relaxed text-center">{copy.note}</p>
+              <div className="space-y-2 text-center">
+                <p className="text-xs text-slate-400 leading-relaxed">{copy.note}</p>
+                {!FORMSPREE_ENDPOINT && (
+                  <a
+                    href={profile.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-blue-light hover:text-white transition-colors"
+                  >
+                    <MessageCircle size={13} aria-hidden="true" />
+                    <span>{copy.altHint}</span>
+                  </a>
+                )}
+              </div>
             </form>
           </motion.div>
         </div>

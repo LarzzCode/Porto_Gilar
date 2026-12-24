@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Activity, ArrowUpRight, ExternalLink, Github, GitCommitHorizontal, Radar } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
+import { profile } from "../data/profile";
 
 const DAY_MS = 86_400_000;
 
@@ -107,9 +108,12 @@ const readCachedActivity = () => {
 const fetchRepoActivity = () => {
   if (inFlightRequest) return inFlightRequest;
 
-  inFlightRequest = fetch("https://api.github.com/users/LarzzCode/repos?sort=pushed&per_page=100", {
-    headers: { Accept: "application/vnd.github+json" },
-  })
+  inFlightRequest = fetch(
+    `https://api.github.com/users/${profile.githubUsername}/repos?sort=pushed&per_page=100`,
+    {
+      headers: { Accept: "application/vnd.github+json" },
+    },
+  )
     .then((response) => {
       if (!response.ok) throw new Error(`GitHub request failed: ${response.status}`);
       return response.json();
@@ -150,7 +154,7 @@ const CurrentlyBuilding = () => {
           ? "Mengembangkan portfolio ini menjadi produk yang lebih kuat untuk recruiter dan client melalui case study, responsive UX, analytics, bilingual content, dan jalur konversi yang lebih jelas."
           : "Evolving this portfolio into a stronger recruiter and client-facing product through case studies, responsive UX, analytics, bilingual content, and clearer conversion paths.",
         focus: ["Case Studies", "Responsive UX", "Vercel Analytics"],
-        repoUrl: "https://github.com/LarzzCode/Porto_Gilar",
+        repoUrl: `${profile.githubUrl}/Porto_Gilar`,
         liveUrl: null,
       },
       {
@@ -160,7 +164,7 @@ const CurrentlyBuilding = () => {
           ? "Dashboard belajar pribadi untuk Universitas Terbuka dengan aktivitas Tuton, tracking mata kuliah, target, pengaturan tema, penyimpanan lokal, dan pengalaman PWA."
           : "A personal study dashboard for Universitas Terbuka with Tuton activity generation, course tracking, targets, theme controls, local persistence, and installable PWA behavior.",
         focus: ["React", "TypeScript", "PWA"],
-        repoUrl: "https://github.com/LarzzCode/college-command-center",
+        repoUrl: `${profile.githubUrl}/college-command-center`,
         liveUrl: "https://college-command-center-lar.vercel.app/",
       },
       {
@@ -170,7 +174,7 @@ const CurrentlyBuilding = () => {
           ? "Kumpulan utility bebas iklan untuk kebutuhan sehari-hari, dibangun dengan antarmuka React modern dan workflow yang berfokus pada browser."
           : "An ad-free personal utility suite built around practical everyday tools, with a modern React interface and browser-first workflows.",
         focus: ["React", "TypeScript", "Utility Tools"],
-        repoUrl: "https://github.com/LarzzCode/ap-tools",
+        repoUrl: `${profile.githubUrl}/ap-tools`,
         liveUrl: "https://ditya-tools.vercel.app/",
       },
     ],
@@ -346,6 +350,7 @@ const CurrentlyBuilding = () => {
                     href={build.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label={`${build.title} GitHub`}
                     className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
                   >
                     GitHub <ArrowUpRight size={14} aria-hidden="true" />
@@ -355,9 +360,10 @@ const CurrentlyBuilding = () => {
                       href={build.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`${build.title} ${isId ? "Buka Live" : "Live"}`}
                       className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-500"
                     >
-                      Live <ExternalLink size={13} aria-hidden="true" />
+                      {isId ? "Buka Live" : "Live"} <ExternalLink size={13} aria-hidden="true" />
                     </a>
                   )}
                 </div>

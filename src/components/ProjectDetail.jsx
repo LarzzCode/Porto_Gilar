@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -20,6 +20,8 @@ import { devProjects } from "../data/projectData";
 import { latestProjects } from "../data/latestProjects";
 import { useLanguage } from "../i18n/LanguageContext";
 import { localizeProject } from "../i18n/projectTranslations";
+import { usePageMeta } from "../hooks/usePageMeta";
+import SubpageTopBar from "./SubpageTopBar";
 import GitHubChangelog from "./GitHubChangelog";
 import Footer from "./Footer";
 
@@ -44,10 +46,10 @@ const InfoBlock = ({ icon: Icon, label, title, children }) => (
 
 const ProjectDetail = () => {
   const { slug } = useParams();
-  const navigate = useNavigate();
   const location = useLocation();
   const cameFromHome = location.state?.from === "home";
   const { language, isId } = useLanguage();
+  const [failedSlugs, setFailedSlugs] = useState({});
   const projectIndex = allProjects.findIndex((item) => item.slug === slug);
   const rawProject = allProjects[projectIndex];
   const project = rawProject ? localizeProject(rawProject, language) : null;
@@ -65,6 +67,7 @@ const ProjectDetail = () => {
         live: "Lihat Project Live",
         year: "Tahun",
         tech: "Teknologi",
+        liveProduct: "PRODUK LIVE",
         labels: {
           problem: "01 / Masalah",
           solution: "02 / Solusi",
@@ -102,6 +105,7 @@ const ProjectDetail = () => {
         live: "View Live Project",
         year: "Year",
         tech: "Technology",
+        liveProduct: "LIVE PRODUCT",
         labels: {
           problem: "01 / Problem",
           solution: "02 / Solution",
@@ -128,37 +132,36 @@ const ProjectDetail = () => {
         next: "Next Project",
       };
 
-  const projectTitle = project?.title;
+  usePageMeta({
+    title: project
+      ? `${project.title} | Gilar Wahiditya`
+      : `${copy.notFoundTitle} | Gilar Wahiditya`,
+    description: project ? project.caseStudy?.summary || project.desc : copy.notFoundText,
+    path: `/projects/${slug}`,
+    noindex: !project,
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  useEffect(() => {
-    if (projectTitle) {
-      document.title = `${projectTitle} | Gilar Wahiditya`;
-    }
-
-    return () => {
-      document.title = "Gilar Wahiditya | Web Developer & Information Systems";
-    };
-  }, [projectTitle]);
-
   if (!project) {
     return (
       <div className="min-h-screen flex flex-col bg-[#050505] text-white">
-        <main className="flex-1 flex items-center justify-center px-6">
-          <div className="text-center max-w-lg">
-            <p className="text-indigo-300 font-mono mb-4">{copy.notFoundCode}</p>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">{copy.notFoundTitle}</h1>
-            <p className="text-slate-300 mb-8">{copy.notFoundText}</p>
-            <button
-              type="button"
-              onClick={() => navigate("/archive")}
-              className="min-h-[46px] inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 transition-colors font-semibold"
-            >
-              <ArrowLeft size={18} aria-hidden="true" /> {copy.backArchive}
-            </button>
+        <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col px-4 sm:px-6 pt-10 md:pt-14 pb-20 max-w-6xl w-full mx-auto">
+          <SubpageTopBar backTo="/archive" backLabel={copy.backArchive} />
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center max-w-lg">
+              <p className="text-indigo-300 font-mono mb-4">{copy.notFoundCode}</p>
+              <h1 className="text-4xl md:text-5xl font-bold mb-4">{copy.notFoundTitle}</h1>
+              <p className="text-slate-300 mb-8">{copy.notFoundText}</p>
+              <Link
+                to="/archive"
+                className="min-h-[46px] inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 transition-colors font-semibold"
+              >
+                <ArrowLeft size={18} aria-hidden="true" /> {copy.backArchive}
+              </Link>
+            </div>
           </div>
         </main>
         <Footer />
@@ -169,26 +172,16 @@ const ProjectDetail = () => {
   const nextRawProject = allProjects[(projectIndex + 1) % allProjects.length];
   const nextProject = localizeProject(nextRawProject, language);
   const caseStudy = project.caseStudy;
+  const showFallback = !project.image || Boolean(failedSlugs[project.slug]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#050505] text-slate-200 overflow-hidden">
-      <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-10 md:pt-16 pb-20">
-        <button
-          type="button"
-          onClick={() =>
-            cameFromHome
-              ? navigate("/", { state: { scrollTo: "projects" } })
-              : navigate("/archive")
-          }
-          className="group min-h-[44px] inline-flex items-center gap-2 text-slate-300 hover:text-white transition-colors mb-10"
-        >
-          <ArrowLeft
-            size={18}
-            aria-hidden="true"
-            className="group-hover:-translate-x-1 transition-transform"
-          />
-          {cameFromHome ? copy.backHome : copy.backArchive}
-        </button>
+      <main id="main-content" tabIndex={-1} className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-10 md:pt-14 pb-20">
+        <SubpageTopBar
+          backTo={cameFromHome ? "/" : "/archive"}
+          backState={cameFromHome ? { scrollTo: "projects" } : undefined}
+          backLabel={cameFromHome ? copy.backHome : copy.backArchive}
+        />
 
         <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-16 items-end mb-10">
           <div>
@@ -239,7 +232,7 @@ const ProjectDetail = () => {
         </div>
 
         <div className="relative aspect-[16/9] rounded-2xl md:rounded-3xl overflow-hidden border border-white/15 bg-[#0D0D10] shadow-2xl mb-10">
-          {project.image ? (
+          {!showFallback ? (
             <img
               src={project.image}
               alt={`${project.title} preview`}
@@ -249,11 +242,9 @@ const ProjectDetail = () => {
               decoding="async"
               fetchPriority="high"
               className="w-full h-full object-cover"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src =
-                  "https://placehold.co/1200x675/111827/FFFFFF?text=Project+Preview";
-              }}
+              onError={() =>
+                setFailedSlugs((prev) => ({ ...prev, [project.slug]: true }))
+              }
             />
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[#111116] text-center px-8">
@@ -263,7 +254,7 @@ const ProjectDetail = () => {
               <div>
                 <p className="text-2xl md:text-4xl font-bold text-white">{project.title}</p>
                 <p className="mt-2 font-mono text-xs md:text-sm text-slate-300">
-                  LIVE PRODUCT / {project.year}
+                  {copy.liveProduct} / {project.year}
                 </p>
               </div>
             </div>
@@ -380,9 +371,9 @@ const ProjectDetail = () => {
 
         <GitHubChangelog source={project.source} />
 
-        <button
-          type="button"
-          onClick={() => navigate(`/projects/${nextProject.slug}`, { state: location.state })}
+        <Link
+          to={`/projects/${nextProject.slug}`}
+          state={location.state}
           className="group w-full mt-12 p-6 md:p-8 rounded-2xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.07] hover:border-indigo-400/40 transition-all text-left flex items-center justify-between gap-6"
         >
           <div>
@@ -395,7 +386,7 @@ const ProjectDetail = () => {
             aria-hidden="true"
             className="text-indigo-300 group-hover:translate-x-2 transition-transform shrink-0"
           />
-        </button>
+        </Link>
       </main>
 
       <Footer />

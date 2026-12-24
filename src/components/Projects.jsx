@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
+  Code2,
   ExternalLink,
   ChevronRight,
   ChevronLeft,
@@ -15,7 +16,6 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { localizeProject } from "../i18n/projectTranslations";
 
 const Projects = () => {
-  const navigate = useNavigate();
   const { language, isId } = useLanguage();
   const allProjects = useMemo(
     () =>
@@ -26,6 +26,7 @@ const Projects = () => {
   );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [failedSlugs, setFailedSlugs] = useState({});
   const [isPaused, setIsPaused] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
@@ -47,6 +48,7 @@ const Projects = () => {
         prev: "Project sebelumnya",
         next: "Project berikutnya",
         goTo: "Tampilkan project",
+        selector: "Pemilih slide",
       }
     : {
         eyebrow: "03. / FEATURED WORKS",
@@ -63,6 +65,7 @@ const Projects = () => {
         prev: "Previous project",
         next: "Next project",
         goTo: "Show project",
+        selector: "Slide selector",
       };
 
   const paginate = useCallback(
@@ -90,6 +93,7 @@ const Projects = () => {
   };
 
   const currentProject = allProjects[currentIndex];
+  const imageFailed = Boolean(failedSlugs[currentProject.slug]);
 
   return (
     <section className="py-20 md:py-24 px-4 md:px-6 bg-[#050505] relative overflow-hidden" id="projects">
@@ -110,9 +114,8 @@ const Projects = () => {
             <p className="text-slate-300 mt-3 max-w-2xl text-sm md:text-base">{copy.intro}</p>
           </motion.div>
 
-          <button
-            type="button"
-            onClick={() => navigate("/archive")}
+          <Link
+            to="/archive"
             className="group inline-flex items-center gap-2 text-slate-300 hover:text-white transition-colors text-xs md:text-sm font-bold tracking-widest uppercase border-b border-white/20 hover:border-white pb-2 min-h-[44px]"
           >
             {copy.all}{" "}
@@ -121,7 +124,7 @@ const Projects = () => {
               aria-hidden="true"
               className="group-hover:translate-x-1 transition-transform"
             />
-          </button>
+          </Link>
         </div>
 
         <div className="relative w-full h-[640px] md:h-[540px] rounded-2xl md:rounded-3xl overflow-hidden border border-white/15 shadow-2xl bg-[#0B0B0E]">
@@ -140,21 +143,25 @@ const Projects = () => {
               className="absolute inset-0 w-full h-full"
             >
               <div className="absolute inset-0">
-                <img
-                  src={currentProject.image}
-                  alt={currentProject.title}
-                  width="1200"
-                  height="675"
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
-                  className="w-full h-full object-cover opacity-55 md:opacity-50"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src =
-                      "https://placehold.co/800x600/1e1e1e/FFF?text=No+Image";
-                  }}
-                />
+                {!imageFailed ? (
+                  <img
+                    src={currentProject.image}
+                    alt={currentProject.title}
+                    width="1200"
+                    height="675"
+                    loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
+                    className="w-full h-full object-cover opacity-55 md:opacity-50"
+                    onError={() =>
+                      setFailedSlugs((prev) => ({ ...prev, [currentProject.slug]: true }))
+                    }
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#121622] via-[#0B0B0E] to-[#050505]">
+                    <Code2 size={64} aria-hidden="true" className="text-brand-blue-light/25" />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/92 to-[#050505]/45 md:via-[#050505]/75" />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#050505]/95 via-[#050505]/85 to-[#050505]/25 hidden md:block" />
               </div>
@@ -190,9 +197,9 @@ const Projects = () => {
                 </div>
 
                 <div className="w-full flex flex-col sm:flex-row gap-3">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/projects/${currentProject.slug}`, { state: { from: "home" } })}
+                  <Link
+                    to={`/projects/${currentProject.slug}`}
+                    state={{ from: "home" }}
                     className="w-full sm:w-auto min-h-[46px] px-6 py-3 md:px-7 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2 group text-sm md:text-base"
                   >
                     {copy.caseStudy}{" "}
@@ -201,7 +208,7 @@ const Projects = () => {
                       aria-hidden="true"
                       className="group-hover:translate-x-1 transition-transform"
                     />
-                  </button>
+                  </Link>
                   <a
                     href={currentProject.link}
                     target="_blank"
@@ -268,7 +275,7 @@ const Projects = () => {
         <div className="flex flex-wrap justify-between items-center gap-4 mt-4 font-mono text-slate-400 text-xs md:text-sm">
           <span>{copy.footer}</span>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5" role="group" aria-label="Slide selector">
+            <div className="flex items-center gap-1.5" role="group" aria-label={copy.selector}>
               {allProjects.map((proj, idx) => (
                 <button
                   key={proj.slug}

@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const Preloader = () => {
+  const { isId } = useLanguage();
   const text = "Gilar Wahiditya";
 
   const containerVariants = {
@@ -8,14 +10,14 @@ const Preloader = () => {
     visible: {
       opacity: 1,
       transition: {
-        staggerChildren: 0.04,
-        delayChildren: 0.05,
+        staggerChildren: 0.018,
+        delayChildren: 0.02,
       },
     },
     exit: {
       opacity: 0,
       y: -12,
-      transition: { duration: 0.25, ease: "easeInOut" },
+      transition: { duration: 0.18, ease: "easeInOut" },
     },
   };
 
@@ -24,7 +26,7 @@ const Preloader = () => {
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.1 },
+      transition: { duration: 0.08 },
     },
   };
 
@@ -32,8 +34,8 @@ const Preloader = () => {
     <motion.div
       role="status"
       aria-live="polite"
-      aria-label="Loading portfolio"
-      className="fixed inset-0 z-[99999] flex items-center justify-center bg-[#050505]/95 backdrop-blur-md"
+      aria-label={isId ? "Memuat portfolio" : "Loading portfolio"}
+      className="print:hidden fixed inset-0 z-[99999] flex items-center justify-center bg-[#050505]/95 backdrop-blur-md"
       variants={containerVariants}
       initial="hidden"
       animate="visible"

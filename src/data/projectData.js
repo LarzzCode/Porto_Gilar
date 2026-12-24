@@ -5,7 +5,7 @@ export const devProjects = [
     title: "Lar-CoffeeShop",
     tech: ["React JS", "Tailwind"],
     link: "https://landing-page-coffe-shop.vercel.app/",
-    image: "/Project_CoffeShop.jpg",
+    image: "/Project_CoffeShop.webp",
     desc: "A modern, responsive coffee shop landing page focused on presenting products and brand atmosphere."
   },
   {
@@ -14,7 +14,7 @@ export const devProjects = [
     title: "Lar-Carwash-And-Detailing",
     tech: ["React JS", "Tailwind"],
     link: "https://landing-page-car-wash.vercel.app/",
-    image: "/Project_CarWash.jpg",
+    image: "/Project_CarWash.webp",
     desc: "A service-focused landing page for a car wash and detailing business."
   },
   {
@@ -23,7 +23,7 @@ export const devProjects = [
     title: "Lar-Movie",
     tech: ["Next.js", "Tailwind"],
     link: "https://lar-movies.vercel.app/",
-    image: "/Project_Movie.jpg",
+    image: "/Project_Movie.webp",
     desc: "A cinematic movie discovery platform with dark mode and real-time TMDB API integration."
   },
   {
@@ -32,7 +32,7 @@ export const devProjects = [
     title: "Lar-Calculator",
     tech: ["HTML", "CSS", "JavaScript"],
     link: "https://calculator-lar.vercel.app/",
-    image: "/Project_Calculator.jpg",
+    image: "/Project_Calculator.webp",
     desc: "A responsive digital calculator with a neumorphic interface."
   },
   {
@@ -42,7 +42,7 @@ export const devProjects = [
     tech: ["HTML", "CSS", "JavaScript", "Google Forms"],
     link: "https://bagjacollege.com",
     source: "https://github.com/LarzzCode/BagjaCollegeDev",
-    image: "/Project_BC.jpg",
+    image: "/Project_BC.webp",
     desc: "A digital test-access portal that helps students open exams based on class and program through a clearer, more structured flow.",
     featuredCaseStudy: true,
     caseStudy: {
@@ -68,7 +68,7 @@ export const devProjects = [
     title: "Lar-Todo",
     tech: ["React", "Vite"],
     link: "https://todo-app-lar.vercel.app/",
-    image: "/Project_Todo.jpg",
+    image: "/Project_Todo.webp",
     desc: "A task-management application with local data persistence for lightweight daily productivity."
   },
   {
@@ -78,7 +78,7 @@ export const devProjects = [
     tech: ["React", "Supabase", "Recharts", "PWA"],
     link: "https://larfinance.vercel.app/",
     source: "https://github.com/LarzzCode/Lar_Finance",
-    image: "/Project_Finance.jpg",
+    image: "/Project_Finance.webp",
     desc: "A personal finance app for transactions, wallets, budgeting, savings, reports, subscriptions, and financial insights in one dashboard.",
     featuredCaseStudy: true,
     caseStudy: {
@@ -107,7 +107,7 @@ export const devProjects = [
     title: "Lar-Ai",
     tech: ["React", "Gemini API", "Web Speech API"],
     link: "https://lar-ai.vercel.app/",
-    image: "/Project_Ai.jpg",
+    image: "/Project_Ai.webp",
     desc: "A Gemini-powered AI assistant with chat history, personas, image input, voice interaction, Markdown rendering, and an image-generation mode.",
     featuredCaseStudy: true,
     caseStudy: {
@@ -136,7 +136,7 @@ export const devProjects = [
     title: "Lar-Garage",
     tech: ["React", "Supabase"],
     link: "https://lar-garage.vercel.app/",
-    image: "/Project_Garage.jpg",
+    image: "/Project_Garage.webp",
     desc: "An integrated workshop-management system for tracking service operations and related records."
   },
   {
@@ -145,7 +145,7 @@ export const devProjects = [
     title: "Lar-EnglishStory",
     tech: ["React", "Local Storage"],
     link: "https://lar-story.vercel.app/",
-    image: "/Project_EnglishStory.jpg",
+    image: "/Project_EnglishStory.webp",
     desc: "An English-literacy platform with an interactive collection of digital stories."
   },
   {
@@ -154,7 +154,7 @@ export const devProjects = [
     title: "Lar-Inventory",
     tech: ["React", "Firebase"],
     link: "https://lar-inventory-stok.vercel.app/",
-    image: "/Project_Inventory.jpg",
+    image: "/Project_Inventory.webp",
     desc: "A real-time inventory-control system backed by a cloud database."
   },
 ];
@@ -164,56 +164,56 @@ export const designProjects = [
     year: "2023",
     title: "Independence Day Poster",
     tech: ["Canva"],
-    image: "/project-poster-independence.jpg",
+    image: "/project-poster-independence.webp",
     desc: "Poster created for a design competition at SMKN 1 Kertajati."
   },
   {
     year: "2024",
     title: "Bagja College Super Camp Poster",
     tech: ["Canva"],
-    image: "/project-poster-supercamp.jpg",
+    image: "/project-poster-supercamp.webp",
     desc: "Promotional poster for the Bagja College Super Camp program."
   },
   ...Array.from({ length: 10 }, (_, index) => ({
     year: "2024",
     title: `Instagram Feed Design #${index + 1}`,
     tech: ["Canva"],
-    image: `/project-feeds-${index + 1}.jpg`,
+    image: `/project-feeds-${index + 1}.webp`,
     desc: "Instagram feed content designed for Bagja College."
   })),
   {
     year: "2024",
     title: "Instagram Feed Design #11",
     tech: ["Canva"],
-    image: "/project-feeds-11.jpg",
+    image: "/project-feeds-11.webp",
     desc: "Instagram feed content designed for Bagja College."
   },
   ...Array.from({ length: 4 }, (_, index) => ({
     year: "2024",
     title: `Student Admission Brochure #${index + 1}`,
     tech: ["Canva"],
-    image: `/project-brosur-${index + 1}.jpg`,
+    image: `/project-brosur-${index + 1}.webp`,
     desc: "Student-admission brochure designed for Bagja College."
   })),
   {
     year: "2024",
     title: "Admission Banner #1",
     tech: ["Canva"],
-    image: "/project-banner-1.jpg",
+    image: "/project-banner-1.webp",
     desc: "Student-admission banner designed for Bagja College."
   },
   {
     year: "2024",
     title: "Admission Banner #2",
     tech: ["Canva"],
-    image: "/project-banner-3.jpg",
+    image: "/project-banner-3.webp",
     desc: "Student-admission banner designed for Bagja College."
   },
   {
     year: "2024",
     title: "Super Camp Banner",
     tech: ["Canva"],
-    image: "/project-banner-2.jpg",
+    image: "/project-banner-2.webp",
     desc: "Promotional banner for the Bagja College Super Camp program."
   },
 ];

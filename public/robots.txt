@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://portogilar.vercel.app/sitemap.xml

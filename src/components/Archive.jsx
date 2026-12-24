@@ -1,8 +1,7 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Code,
   Palette,
@@ -15,6 +14,9 @@ import { devProjects, designProjects } from "../data/projectData";
 import { latestProjects } from "../data/latestProjects";
 import { useLanguage } from "../i18n/LanguageContext";
 import { localizeProject } from "../i18n/projectTranslations";
+import { useFocusTrap } from "../hooks/useFocusTrap";
+import { usePageMeta } from "../hooks/usePageMeta";
+import SubpageTopBar from "./SubpageTopBar";
 import Footer from "./Footer";
 
 const allDevelopmentProjects = [...latestProjects, ...devProjects].sort((a, b) => {
@@ -28,19 +30,24 @@ const allDevelopmentProjects = [...latestProjects, ...devProjects].sort((a, b) =
 });
 
 const Archive = () => {
-  const navigate = useNavigate();
   const { language, isId } = useLanguage();
   const [activeTab, setActiveTab] = useState("dev");
   const [selectedImage, setSelectedImage] = useState(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [query, setQuery] = useState("");
+  const [failedImages, setFailedImages] = useState({});
+  const lightboxRef = useRef(null);
+  const closeBtnRef = useRef(null);
 
   const copy = isId
     ? {
+        metaDesc:
+          "Arsip lengkap project web development, studi kasus, dan karya desain visual Gilar Wahiditya.",
         back: "Kembali ke Portfolio",
         title: "Arsip Project",
         intro:
           "Case study development unggulan tampil lebih dulu. Cari seluruh koleksi development dan design berdasarkan nama project, teknologi, atau topik.",
+        categoriesLabel: "Kategori project",
         development: "Development",
         design: "Design",
         searchLabel: "Cari project di arsip",
@@ -50,15 +57,23 @@ const Archive = () => {
         results: "hasil",
         featured: "Case Study Unggulan",
         newest: "Project Baru",
+        liveProduct: "PRODUK LIVE",
+        noPreview: "Preview tidak tersedia",
+        scrollTop: "Kembali ke atas",
+        previewDialog: "Pratinjau desain",
+        closePreview: "Tutup pratinjau gambar",
         emptyTitle: "Project tidak ditemukan.",
         emptyText: "Coba gunakan kata kunci nama project, bahasa pemrograman, atau topik lain.",
         clear: "Reset Pencarian",
       }
     : {
+        metaDesc:
+          "Complete archive of Gilar Wahiditya's web development projects, case studies, and visual design work.",
         back: "Back to Portfolio",
         title: "Project Archive",
         intro:
           "Featured development case studies appear first. Search the full development and design collection by project name, technology, or topic.",
+        categoriesLabel: "Project categories",
         development: "Development",
         design: "Design",
         searchLabel: "Search projects in archive",
@@ -68,21 +83,25 @@ const Archive = () => {
         results: "results",
         featured: "Featured Case Study",
         newest: "New Project",
+        liveProduct: "LIVE PRODUCT",
+        noPreview: "Preview unavailable",
+        scrollTop: "Scroll to top",
+        previewDialog: "Design preview",
+        closePreview: "Close image preview",
         emptyTitle: "No matching projects found.",
         emptyText: "Try searching by another project title, framework, or topic keyword.",
         clear: "Reset Search",
       };
 
+  usePageMeta({
+    title: `${copy.title} | Gilar Wahiditya`,
+    description: copy.metaDesc,
+    path: "/archive",
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  useEffect(() => {
-    document.title = `${copy.title} | Gilar Wahiditya`;
-    return () => {
-      document.title = "Gilar Wahiditya | Web Developer & Information Systems";
-    };
-  }, [copy.title]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -95,23 +114,13 @@ const Archive = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    if (!selectedImage) return undefined;
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setSelectedImage(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedImage]);
+  const closeLightbox = useCallback(() => setSelectedImage(null), []);
+  useFocusTrap(lightboxRef, Boolean(selectedImage), closeLightbox, closeBtnRef);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleBack = () => {
-    navigate("/", { state: { scrollTo: "projects" } });
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
   };
 
   const localizedProjects = useMemo(() => {
@@ -139,24 +148,103 @@ const Archive = () => {
     });
   }, [localizedProjects, query]);
 
+  const renderCardBody = (project, isDesignMode, imageKey) => {
+    const showFallback = !project.image || Boolean(failedImages[imageKey]);
+
+    return (
+      <>
+        <div className="p-2 shrink-0 w-full">
+          <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-black border border-white/10">
+            {!showFallback ? (
+              <img
+                src={project.image}
+                alt={project.title}
+                width="800"
+                height="450"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                onError={() => setFailedImages((prev) => ({ ...prev, [imageKey]: true }))}
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#111116] text-center px-6">
+                <div className="h-12 w-12 rounded-xl border border-indigo-400/30 bg-indigo-500/15 flex items-center justify-center text-indigo-300">
+                  {isDesignMode ? (
+                    <Palette size={24} aria-hidden="true" />
+                  ) : (
+                    <Code size={24} aria-hidden="true" />
+                  )}
+                </div>
+                <p className="text-base font-bold text-white">{project.title}</p>
+                <p className="text-xs font-mono text-slate-400">
+                  {failedImages[imageKey] ? copy.noPreview : `${copy.liveProduct} / ${project.year}`}
+                </p>
+              </div>
+            )}
+
+            {!isDesignMode && project.featuredCaseStudy && (
+              <div className="absolute top-3 left-3 inline-flex items-center bg-indigo-600 border border-indigo-300/30 px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider text-white">
+                {copy.featured}
+              </div>
+            )}
+
+            {!isDesignMode && project.isNew && !project.featuredCaseStudy && (
+              <div className="absolute top-3 left-3 inline-flex items-center bg-emerald-700 border border-emerald-300/30 px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider text-white">
+                {copy.newest}
+              </div>
+            )}
+
+            <div className="absolute top-3 right-3 bg-black/85 border border-white/15 px-2.5 py-1 rounded-md text-[11px] font-mono text-white">
+              {project.year}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-5 pt-3 flex flex-col flex-1 w-full">
+          <div className="flex justify-between items-center mb-2.5 gap-3">
+            <h2 className="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">
+              {project.title}
+            </h2>
+            {isDesignMode ? (
+              <Maximize2 size={17} aria-hidden="true" className="text-indigo-400 shrink-0" />
+            ) : (
+              <ArrowUpRight
+                size={18}
+                aria-hidden="true"
+                className="text-slate-400 group-hover:text-white shrink-0"
+              />
+            )}
+          </div>
+          <p className="text-slate-300 text-sm leading-relaxed line-clamp-2 mb-5">
+            {project.caseStudy?.summary || project.desc}
+          </p>
+          <div className="mt-auto flex flex-wrap gap-2">
+            {project.tech.map((tech) => (
+              <span
+                key={tech}
+                className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-white/[0.05] text-slate-200 border border-white/10"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+        </div>
+      </>
+    );
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#050505] text-slate-200 font-sans relative overflow-x-hidden">
-      <main className="flex-1 py-14 sm:py-20 md:py-24 px-4 sm:px-6 relative z-10">
+      <main id="main-content" tabIndex={-1} className="flex-1 py-10 sm:py-14 md:py-16 px-4 sm:px-6 relative z-10">
         <div className="max-w-7xl mx-auto">
+          <SubpageTopBar
+            backTo="/"
+            backState={{ scrollTo: "projects" }}
+            backLabel={copy.back}
+          />
+
           <div className="mb-8 sm:mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-white/10 pb-8">
             <div>
-              <button
-                type="button"
-                onClick={handleBack}
-                className="group min-h-[44px] inline-flex items-center gap-2 text-slate-300 hover:text-white mb-4 transition-colors text-sm font-medium"
-              >
-                <ArrowLeft
-                  size={16}
-                  aria-hidden="true"
-                  className="group-hover:-translate-x-1 transition-transform"
-                />
-                {copy.back}
-              </button>
               <h1 className="text-4xl md:text-6xl font-bold text-white tracking-tight">
                 {copy.title}
                 <span className="text-indigo-400">.</span>
@@ -167,7 +255,7 @@ const Archive = () => {
             <div className="w-full md:w-auto flex flex-col items-stretch md:items-end gap-4">
               <div
                 role="tablist"
-                aria-label="Project categories"
+                aria-label={copy.categoriesLabel}
                 className="flex bg-white/[0.04] p-1 rounded-xl border border-white/15 self-start md:self-auto"
               >
                 <button
@@ -242,114 +330,41 @@ const Archive = () => {
             >
               {projectsToDisplay.map((project, index) => {
                 const isDesignMode = activeTab === "design";
+                const cardKey = `${activeTab}-${project.slug || project.title}-${project.image ? "img" : "no-image"}`;
+                const cardClasses = `w-full text-left flex flex-col h-full bg-[#0D0D10] rounded-2xl overflow-hidden border transition-all duration-200 relative hover:-translate-y-1 ${
+                  project.featuredCaseStudy && !isDesignMode
+                    ? "border-indigo-400/35 hover:border-indigo-400/60"
+                    : project.isNew && !isDesignMode
+                      ? "border-emerald-400/30 hover:border-emerald-400/55"
+                      : "border-white/10 hover:border-white/25"
+                }`;
 
                 return (
                   <motion.div
-                    key={`${activeTab}-${project.slug || project.title}-${project.image ? "img" : "no-image"}`}
+                    key={cardKey}
                     initial={{ opacity: 0, y: 16 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(index * 0.03, 0.15), duration: 0.35 }}
                     viewport={{ once: true, margin: "80px" }}
                     className="group h-full"
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (isDesignMode) {
-                          if (project.image) setSelectedImage(project.image);
-                        } else {
-                          navigate(`/projects/${project.slug}`);
-                        }
-                      }}
-                      className={`w-full text-left flex flex-col h-full bg-[#0D0D10] rounded-2xl overflow-hidden border transition-all duration-200 relative hover:-translate-y-1 ${
-                        project.featuredCaseStudy && !isDesignMode
-                          ? "border-indigo-400/35 hover:border-indigo-400/60"
-                          : project.isNew && !isDesignMode
-                            ? "border-emerald-400/30 hover:border-emerald-400/55"
-                            : "border-white/10 hover:border-white/25"
-                      } ${isDesignMode && project.image ? "cursor-zoom-in" : "cursor-pointer"}`}
-                    >
-                      <div className="p-2 shrink-0 w-full">
-                        <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-black border border-white/10">
-                          {project.image ? (
-                            <img
-                              src={project.image}
-                              alt={project.title}
-                              width="800"
-                              height="450"
-                              loading="lazy"
-                              decoding="async"
-                              className="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
-                              onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src =
-                                  "https://placehold.co/600x400/1e1e1e/FFF?text=No+Preview";
-                              }}
-                            />
-                          ) : (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#111116] text-center px-6">
-                              <div className="h-12 w-12 rounded-xl border border-indigo-400/30 bg-indigo-500/15 flex items-center justify-center text-indigo-300">
-                                <Code size={24} aria-hidden="true" />
-                              </div>
-                              <p className="text-base font-bold text-white">{project.title}</p>
-                              <p className="text-xs font-mono text-slate-400">
-                                LIVE PRODUCT / {project.year}
-                              </p>
-                            </div>
-                          )}
-
-                          {!isDesignMode && project.featuredCaseStudy && (
-                            <div className="absolute top-3 left-3 inline-flex items-center bg-indigo-600 border border-indigo-300/30 px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider text-white">
-                              {copy.featured}
-                            </div>
-                          )}
-
-                          {!isDesignMode && project.isNew && !project.featuredCaseStudy && (
-                            <div className="absolute top-3 left-3 inline-flex items-center bg-emerald-700 border border-emerald-300/30 px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider text-white">
-                              {copy.newest}
-                            </div>
-                          )}
-
-                          <div className="absolute top-3 right-3 bg-black/85 border border-white/15 px-2.5 py-1 rounded-md text-[11px] font-mono text-white">
-                            {project.year}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="p-5 pt-3 flex flex-col flex-1 w-full">
-                        <div className="flex justify-between items-center mb-2.5 gap-3">
-                          <h2 className="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">
-                            {project.title}
-                          </h2>
-                          {isDesignMode ? (
-                            <Maximize2
-                              size={17}
-                              aria-hidden="true"
-                              className="text-indigo-400 shrink-0"
-                            />
-                          ) : (
-                            <ArrowUpRight
-                              size={18}
-                              aria-hidden="true"
-                              className="text-slate-400 group-hover:text-white shrink-0"
-                            />
-                          )}
-                        </div>
-                        <p className="text-slate-300 text-sm leading-relaxed line-clamp-2 mb-5">
-                          {project.caseStudy?.summary || project.desc}
-                        </p>
-                        <div className="mt-auto flex flex-wrap gap-2">
-                          {project.tech.map((tech) => (
-                            <span
-                              key={tech}
-                              className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-white/[0.05] text-slate-200 border border-white/10"
-                            >
-                              {tech}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </button>
+                    {isDesignMode ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (project.image) {
+                            setSelectedImage({ src: project.image, title: project.title });
+                          }
+                        }}
+                        className={`${cardClasses} ${project.image ? "cursor-zoom-in" : "cursor-default"}`}
+                      >
+                        {renderCardBody(project, true, cardKey)}
+                      </button>
+                    ) : (
+                      <Link to={`/projects/${project.slug}`} className={cardClasses}>
+                        {renderCardBody(project, false, cardKey)}
+                      </Link>
+                    )}
                   </motion.div>
                 );
               })}
@@ -381,8 +396,8 @@ const Archive = () => {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0 }}
             onClick={scrollToTop}
-            aria-label="Scroll to top"
-            className="fixed bottom-8 right-8 z-40 p-3.5 rounded-full bg-[#151515]/95 border border-white/20 text-white shadow-lg hover:bg-indigo-600 transition-all"
+            aria-label={copy.scrollTop}
+            className="print:hidden fixed bottom-8 right-8 z-40 p-3.5 rounded-full bg-[#151515]/95 border border-white/20 text-white shadow-lg hover:bg-indigo-600 transition-all"
           >
             <ArrowUp size={20} aria-hidden="true" />
           </motion.button>
@@ -392,19 +407,21 @@ const Archive = () => {
       <AnimatePresence>
         {selectedImage && (
           <motion.div
+            ref={lightboxRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Design preview"
+            aria-label={copy.previewDialog}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSelectedImage(null)}
+            onClick={closeLightbox}
             className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
           >
             <button
+              ref={closeBtnRef}
               type="button"
-              onClick={() => setSelectedImage(null)}
-              aria-label="Close image preview"
+              onClick={closeLightbox}
+              aria-label={copy.closePreview}
               className="absolute top-5 right-5 min-h-[44px] min-w-[44px] flex items-center justify-center bg-white/15 rounded-full text-white hover:bg-white/25 z-50"
             >
               <X size={22} aria-hidden="true" />
@@ -413,8 +430,8 @@ const Archive = () => {
               initial={{ scale: 0.94 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.94 }}
-              src={selectedImage}
-              alt="Design project preview"
+              src={selectedImage.src}
+              alt={selectedImage.title}
               width="1200"
               height="900"
               decoding="async"

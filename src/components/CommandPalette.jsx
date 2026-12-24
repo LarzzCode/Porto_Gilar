@@ -17,11 +17,14 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
+import { profile } from "../data/profile";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 const CommandPalette = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isId } = useLanguage();
+  const dialogRef = useRef(null);
   const inputRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -31,9 +34,9 @@ const CommandPalette = () => {
     () => [
       {
         id: "home",
-        label: "Home",
+        label: isId ? "Beranda" : "Home",
         description: isId ? "Kembali ke bagian utama" : "Back to the hero section",
-        keywords: "start top hero landing home",
+        keywords: "start top hero landing home beranda",
         icon: Home,
         type: "section",
         target: "home",
@@ -117,7 +120,7 @@ const CommandPalette = () => {
       },
       {
         id: "bagja",
-        label: "Bagja College Case Study",
+        label: isId ? "Case Study Bagja College" : "Bagja College Case Study",
         description: isId
           ? "Workflow pendidikan dan project akses digital"
           : "Education workflow and digital access project",
@@ -128,7 +131,7 @@ const CommandPalette = () => {
       },
       {
         id: "finance",
-        label: "Lar-Finance Case Study",
+        label: isId ? "Case Study Lar-Finance" : "Lar-Finance Case Study",
         description: isId
           ? "Platform keuangan pribadi dengan budgeting dan insight"
           : "Personal finance platform with budgeting and insights",
@@ -139,7 +142,7 @@ const CommandPalette = () => {
       },
       {
         id: "ai",
-        label: "Lar-Ai Case Study",
+        label: isId ? "Case Study Lar-Ai" : "Lar-Ai Case Study",
         description: isId
           ? "Antarmuka asisten AI berbasis Gemini"
           : "AI assistant interface powered by Gemini",
@@ -177,7 +180,7 @@ const CommandPalette = () => {
         keywords: "github code repositories source",
         icon: Github,
         type: "external",
-        target: "https://github.com/LarzzCode",
+        target: profile.githubUrl,
       },
       {
         id: "linkedin",
@@ -186,7 +189,7 @@ const CommandPalette = () => {
         keywords: "linkedin professional profile network",
         icon: Linkedin,
         type: "external",
-        target: "https://linkedin.com/in/gilarwdy",
+        target: profile.linkedinUrl,
       },
     ],
     [isId],
@@ -194,6 +197,7 @@ const CommandPalette = () => {
 
   const copy = isId
     ? {
+        dialogLabel: "Command palette portfolio",
         placeholder: "Cari halaman, project, atau kontak...",
         close: "Tutup command palette",
         noMatch: "Perintah tidak ditemukan",
@@ -204,6 +208,7 @@ const CommandPalette = () => {
         footer: "Panah Atas/Bawah Navigasi · Enter Buka · Esc Tutup",
       }
     : {
+        dialogLabel: "Portfolio command palette",
         placeholder: "Search pages, projects, or contact...",
         close: "Close command palette",
         noMatch: "No matching command",
@@ -230,6 +235,8 @@ const CommandPalette = () => {
     setActiveIndex(0);
   }, []);
 
+  useFocusTrap(dialogRef, open, closePalette, inputRef);
+
   useEffect(() => {
     const openPalette = () => {
       setActiveIndex(0);
@@ -238,12 +245,6 @@ const CommandPalette = () => {
     window.addEventListener("portfolio:command-palette", openPalette);
     return () => window.removeEventListener("portfolio:command-palette", openPalette);
   }, []);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
-    return () => window.clearTimeout(timer);
-  }, [open]);
 
   const runCommand = useCallback(
     (command) => {
@@ -260,11 +261,14 @@ const CommandPalette = () => {
         return;
       }
       if (location.pathname === "/") {
+        const prefersReduced =
+          window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
         window.setTimeout(
           () =>
-            document
-              .getElementById(command.target)
-              ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+            document.getElementById(command.target)?.scrollIntoView({
+              behavior: prefersReduced ? "auto" : "smooth",
+              block: "start",
+            }),
           60,
         );
         return;
@@ -284,11 +288,6 @@ const CommandPalette = () => {
       }
       if (!open) return;
       if (event.isComposing || event.keyCode === 229) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closePalette();
-        return;
-      }
       if (event.key === "ArrowDown") {
         event.preventDefault();
         setActiveIndex((current) =>
@@ -312,7 +311,7 @@ const CommandPalette = () => {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeIndex, closePalette, filteredCommands, open, runCommand]);
+  }, [activeIndex, filteredCommands, open, runCommand]);
 
   return (
     <AnimatePresence>
@@ -321,12 +320,13 @@ const CommandPalette = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[120] bg-black/75 px-3 pt-[8vh] sm:px-6 sm:pt-[12vh] backdrop-blur-sm"
+          className="print:hidden fixed inset-0 z-[120] bg-black/75 px-3 pt-[8vh] sm:px-6 sm:pt-[12vh] backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closePalette();
           }}
         >
           <motion.div
+            ref={dialogRef}
             initial={{ opacity: 0, y: -12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
@@ -334,7 +334,7 @@ const CommandPalette = () => {
             className="mx-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0e] shadow-2xl"
             role="dialog"
             aria-modal="true"
-            aria-label="Portfolio command palette"
+            aria-label={copy.dialogLabel}
           >
             <div className="flex items-center gap-3 border-b border-white/10 px-4 sm:px-5">
               <Search size={20} aria-hidden="true" className="shrink-0 text-indigo-300" />

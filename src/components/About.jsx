@@ -1,37 +1,18 @@
 import { motion } from "framer-motion";
 import { Cpu, BookOpen, Code2, Wrench } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
-
-const devStack = [
-  { name: "JavaScript (ES6+)", category: "Language" },
-  { name: "TypeScript", category: "Language" },
-  { name: "React", category: "Frontend" },
-  { name: "Next.js", category: "Framework" },
-  { name: "Tailwind CSS", category: "Styling" },
-  { name: "Bootstrap", category: "Styling" },
-  { name: "PHP", category: "Backend" },
-  { name: "MySQL", category: "Database" },
-  { name: "Supabase", category: "BaaS" },
-  { name: "Firebase", category: "BaaS" },
-  { name: "Git & GitHub", category: "Version Control" },
-  { name: "Vite", category: "Tooling" },
-];
-
-const workflowTools = [
-  "Canva Visual Design",
-  "Google Workspace & Forms",
-  "E-Katalog Procurement",
-  "Microsoft Excel Data Management",
-];
+import { profile } from "../data/profile";
 
 const About = () => {
-  const { isId } = useLanguage();
+  const { isId, language } = useLanguage();
+  const university = profile.education[0];
+  const workflowTools = profile.workflowTools[language];
 
   const copy = isId
     ? {
         eyebrow: "01. / SIAPA SAYA?",
         titleA: "Lebih Dari Sekadar ",
-        titleB: "Code.",
+        titleB: "Kode.",
         journey: "Perjalanan Saya",
         paragraph1:
           "Saya Gilar Wahiditya Eka Putra. Latar belakang saya menggabungkan administrasi, konten digital, desain grafis, dan pengalaman langsung mendukung operasional harian di sektor pendidikan serta otomotif.",
@@ -41,10 +22,11 @@ const About = () => {
         open: "Terbuka untuk Kerja",
         education: "Pendidikan",
         interest: "Fokus Eksplorasi",
+        interestHeading: "AI Terapan & Otomasi Workflow",
         interestText:
           "Mengintegrasikan AI ke dalam aplikasi web untuk merampingkan alur kerja berulang dan membantu pengguna mengambil keputusan berbasis data.",
         stackTitle: "Teknologi & Perangkat Kerja",
-        devLabel: "Web Development Stack",
+        devLabel: "Stack Pengembangan Web",
         opsLabel: "Operasional & Desain Digital",
         strengths: [
           {
@@ -74,6 +56,7 @@ const About = () => {
         open: "Open to Work",
         education: "Education",
         interest: "Exploration Focus",
+        interestHeading: "Applied AI & Workflow Automation",
         interestText:
           "Integrating AI into web applications to streamline repetitive workflows and help users make data-informed decisions.",
         stackTitle: "Technologies & Workflow Tools",
@@ -161,13 +144,13 @@ const About = () => {
             className="md:col-span-4 relative group overflow-hidden rounded-2xl border border-white/10 h-72 sm:h-80 md:h-auto min-h-[280px] bg-[#0d0d10]"
           >
             <img
-              src="/AboutPhoto.jpg"
+              src="/AboutPhoto.webp"
               alt="Gilar Wahiditya"
               width="600"
               height="720"
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover object-top transform group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute bottom-4 left-4 z-20 bg-[#050505]/90 px-4 py-2 rounded-lg border border-white/15">
               <span className="text-brand-blue-light text-xs font-mono">{copy.status}</span>
@@ -184,10 +167,10 @@ const About = () => {
             </div>
             <div className="min-w-0">
               <span className="text-slate-400 text-xs uppercase tracking-wider">{copy.education}</span>
-              <h4 className="text-base sm:text-lg font-bold text-brand-cream">Universitas Terbuka</h4>
-              <p className="text-sm text-slate-300">
-                {isId ? "S1 Sistem Informasi" : "Bachelor of Information Systems"}
-              </p>
+              <h4 className="text-base sm:text-lg font-bold text-brand-cream">
+                {university.institution}
+              </h4>
+              <p className="text-sm text-slate-300">{university.degree[language]}</p>
             </div>
           </motion.div>
 
@@ -201,7 +184,7 @@ const About = () => {
             <div className="min-w-0">
               <span className="text-slate-400 text-xs uppercase tracking-wider">{copy.interest}</span>
               <h4 className="text-base sm:text-lg font-bold text-brand-cream">
-                Applied AI & Workflow Automation
+                {copy.interestHeading}
               </h4>
               <p className="text-sm text-slate-300 leading-relaxed mt-1">{copy.interestText}</p>
             </div>
@@ -216,7 +199,7 @@ const About = () => {
                 <span>{copy.devLabel}</span>
               </div>
               <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5" role="list">
-                {devStack.map((item) => (
+                {profile.devStack.map((item) => (
                   <li
                     key={item.name}
                     className="rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 flex flex-col justify-between hover:border-brand-blue-light/40 transition-colors"
@@ -225,7 +208,7 @@ const About = () => {
                       {item.name}
                     </span>
                     <span className="text-[11px] font-mono text-slate-400 mt-0.5">
-                      {item.category}
+                      {item.category[language]}
                     </span>
                   </li>
                 ))}

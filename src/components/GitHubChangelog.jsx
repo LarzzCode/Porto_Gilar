@@ -140,7 +140,7 @@ const GitHubChangelog = ({ source }) => {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-80px" }}
       className="mt-12 md:mt-16 rounded-3xl border border-white/15 bg-[#0c0c10] overflow-hidden"
-      aria-label="GitHub changelog"
+      aria-label={isId ? "Riwayat pembaruan GitHub" : "GitHub changelog"}
     >
       <div className="grid lg:grid-cols-[0.75fr_1.25fr]">
         <div className="p-6 md:p-8 lg:p-10 border-b lg:border-b-0 lg:border-r border-white/10 bg-white/[0.02]">
@@ -211,7 +211,7 @@ const GitHubChangelog = ({ source }) => {
                       <span className="truncate">{commit.author}</span>
                       {index === 0 && (
                         <span className="ml-auto text-emerald-300 uppercase tracking-wider">
-                          latest
+                          {isId ? "terbaru" : "latest"}
                         </span>
                       )}
                     </div>

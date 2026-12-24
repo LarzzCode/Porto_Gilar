@@ -13,7 +13,7 @@ const Services = () => {
           featured: true,
           icon: LayoutDashboard,
           desc: "Aplikasi web praktis untuk tracking, administrasi, inventaris, keuangan, dan workflow operasional menggunakan frontend modern serta cloud database.",
-          highlights: ["Workflow-first", "UI Berbasis Data", "Integrasi Cloud"],
+          highlights: ["Berbasis Alur Kerja", "UI Berbasis Data", "Integrasi Cloud"],
         },
         {
           title: "Landing Page & Company Profile",
